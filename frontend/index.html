@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Task Analyzer — Monochrome Pro</title>
+
+  <!-- Nice system + fallback fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+            <path d="M8 12h8"></path>
+            <path d="M8 16h8"></path>
+            <path d="M8 8h8"></path>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Task Analyzer</h1>
+          <p class="subtitle">Prioritize — Focus — Ship</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="status">
+          <span class="status-dot online"></span>
+          <small>Backend: <strong>http://127.0.0.1:8000</strong></small>
+        </div>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Left column -->
+      <section class="panel panel-left">
+        <div class="panel-header">
+          <h2>Add tasks</h2>
+          <small class="muted">Add single tasks or paste bulk JSON. Tip: use the sample button.</small>
+        </div>
+
+        <form id="task-form" class="task-form">
+          <div class="field full">
+            <label>Title</label>
+            <input name="title" placeholder="Write a short title" required />
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>Due date</label>
+              <input name="due_date" type="date" />
+            </div>
+            <div class="field">
+              <label>Hours</label>
+              <input name="estimated_hours" type="number" min="0" step="0.5" placeholder="2" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>Importance</label>
+              <select name="importance">
+                <option value="10">10 — Critical</option>
+                <option value="8" selected>8 — High</option>
+                <option value="6">6 — Medium</option>
+                <option value="4">4 — Low</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Dependencies</label>
+              <input name="dependencies" placeholder="comma-separated ids (t1,t2)" />
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Add task</button>
+            <button type="button" id="fill-sample" class="btn btn-ghost">Sample JSON</button>
+          </div>
+        </form>
+
+        <div class="bulk">
+          <label>Bulk JSON</label>
+          <textarea id="bulk-input" placeholder='Paste an array of task objects here'></textarea>
+
+          <div class="bulk-actions">
+            <div class="strategy">
+              <label>Strategy</label>
+              <select id="strategy">
+                <option value="smart">Smart (balanced)</option>
+                <option value="fast">Fastest Wins</option>
+                <option value="impact">High Impact</option>
+                <option value="deadline">Deadline Driven</option>
+              </select>
+            </div>
+            <button id="analyze" class="btn btn-primary">Analyze</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right column -->
+      <section class="panel panel-right">
+        <div class="panel-header results-header">
+          <div>
+            <h2>Results</h2>
+            <small class="muted">Sorted by priority score. Click analyze to refresh.</small>
+          </div>
+
+          <div class="summary">
+            <div class="summary-item">
+              <div class="count" id="high-count">0</div>
+              <div class="label muted">High</div>
+            </div>
+            <div class="summary-item">
+              <div class="count" id="medium-count">0</div>
+              <div class="label muted">Medium</div>
+            </div>
+            <div class="summary-item">
+              <div class="count" id="low-count">0</div>
+              <div class="label muted">Low</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="results" class="results empty">
+          <div class="empty-card">
+            <strong>No tasks analyzed yet</strong>
+            <p class="muted">Add tasks on the left or paste bulk JSON and press Analyze.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <small class="muted">Monochrome Pro • Minimal UI — Built for clarity</small>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+
+  <script>
+    // small helper to fill the bulk input
+    document.getElementById('fill-sample').addEventListener('click', () => {
+      document.getElementById('bulk-input').value = JSON.stringify([
+        {"id":"t1","title":"Complete assignment","due_date":"2025-12-02","estimated_hours":3,"importance":8,"dependencies":[]},
+        {"id":"t2","title":"Prepare slides","due_date":"2025-11-30","estimated_hours":1,"importance":6,"dependencies":["t1"]},
+        {"id":"t3","title":"Upload project","due_date":"2025-12-01","estimated_hours":2,"importance":9,"dependencies":["t1"]}
+      ], null, 2);
+    });
+
+    // Update counts helper (used by render)
+    function updateCounts(tasks) {
+      const high = tasks.filter(t=>t.priority_label && t.priority_label.toLowerCase()==='high').length;
+      const med  = tasks.filter(t=>t.priority_label && t.priority_label.toLowerCase()==='medium').length;
+      const low  = tasks.filter(t=>t.priority_label && t.priority_label.toLowerCase()==='low').length;
+      document.getElementById('high-count').textContent = high;
+      document.getElementById('medium-count').textContent = med;
+      document.getElementById('low-count').textContent = low;
+    }
+
+    // Expose to window for script.js to call
+    window._uiHelpers = { updateCounts };
+  </script>
+</body>
+</html>
